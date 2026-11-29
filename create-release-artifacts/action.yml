@@ -27,14 +27,14 @@ runs:
         EOF=END-$(openssl rand -hex 8)
         echo "RUSTFLAGS<<${EOF}" >> "${GITHUB_ENV}"
         echo "${RUSTFLAGS} -C target-feature=+crt-static" >> "${GITHUB_ENV}"
-        echo "END-${EOF}" >> "${GITHUB_ENV}"
+        echo "${EOF}" >> "${GITHUB_ENV}"
       shell: bash
       if: contains(inputs.target, '-windows-msvc')
     - run: | # zizmor: ignore[github-env] random heredoc to prevent injection
         EOF=END-$(openssl rand -hex 8)
         echo "RUSTFLAGS<<${EOF}" >> "${GITHUB_ENV}"
         echo "${RUSTFLAGS} -C target-feature=+crt-static -C link-self-contained=yes" >> "${GITHUB_ENV}"
-        echo "END-${EOF}" >> "${GITHUB_ENV}"      shell: bash
+        echo "${EOF}" >> "${GITHUB_ENV}"
       shell: bash
       if: contains(inputs.target, '-linux-musl')
     # https://doc.rust-lang.org/rustc/platform-support.html
