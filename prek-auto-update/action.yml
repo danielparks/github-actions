@@ -32,6 +32,8 @@ runs:
         COMMIT_MESSAGE: ${{ inputs.commit-message }}
         GH_TOKEN: ${{ inputs.token }}
       run: |
+        set -euo pipefail
+
         if [[ -z $(git status --porcelain) ]]; then
           exit 0
         fi
@@ -43,7 +45,8 @@ runs:
         git commit -m "$COMMIT_MESSAGE"
         git push -u origin "$BRANCH" --force
 
-        if ! gh pr list --head "$BRANCH" --state open --json number --jq '.[0]' | grep -q .; then
+        PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0]')
+        if ! grep -q . <<<"$PR"; then
           gh pr create \
             --title '`prek auto-update`' \
             --body 'Automated weekly update from `prek auto-update`.'
