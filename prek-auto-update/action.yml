@@ -7,6 +7,9 @@ inputs:
   branch:
     description: Branch name.
     default: prek-auto-update
+  cooldown-days:
+    description: Minimum age for repos in days.
+    default: 1
   commit-message:
     description: Commit message.
     default: "`prek update`."
@@ -24,31 +27,13 @@ runs:
     - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
       with:
         tool: prek
-    - run: prek update
+    - run: prek update --cooldown-days "$COOLDOWN"
+      env:
+        COOLDOWN: ${{ inputs.cooldown-days }}
       shell: bash
     - name: Open PR if changed
-      env:
-        BRANCH: ${{ inputs.branch }}
-        COMMIT_MESSAGE: ${{ inputs.commit-message }}
-        GH_TOKEN: ${{ inputs.token }}
-      run: |
-        set -euo pipefail
-
-        if [[ -z $(git status --porcelain) ]]; then
-          exit 0
-        fi
-
-        git config user.name "github-actions[bot]"
-        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        git checkout -b "$BRANCH"
-        git add -A
-        git commit -m "$COMMIT_MESSAGE"
-        git push -u origin "$BRANCH" --force
-
-        PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0]')
-        if ! grep -q . <<<"$PR"; then
-          gh pr create \
-            --title '`prek update`' \
-            --body 'Automated weekly update from `prek update`.'
-        fi
-      shell: bash
+      uses: $/pr-if-changed
+      with:
+        branch: ${{ inputs.branch }}
+        commit-message: ${{ inputs.commit-message }}
+        token: ${{ inputs.token }}

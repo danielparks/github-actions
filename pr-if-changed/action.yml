@@ -1,0 +1,45 @@
+name: Commit and create a PR if changed
+description: >
+  Needs `write` permissions for `contents` and `pull-requests`, and needs
+  `persist-credentials: true` on `actions/checkout`.
+
+inputs:
+  branch:
+    description: Branch name.
+  commit-message:
+    description: Commit message.
+  token:
+    description: >
+      GitHub token for creating pull requests. You must either enable
+      “Allow GitHub Actions to create and approve pull requests” (In your repo
+      under Settings → Actions → General) or you must supply a token with write
+      access to contents and pull requests.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Open PR if changed
+      env:
+        BRANCH: ${{ inputs.branch }}
+        COMMIT_MESSAGE: ${{ inputs.commit-message }}
+        GH_TOKEN: ${{ inputs.token }}
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        if [[ -z $(git status --porcelain) ]]; then
+          exit 0
+        fi
+
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git checkout -b "$BRANCH"
+        git add -A
+        git commit -m "$COMMIT_MESSAGE"
+        git push -u origin "$BRANCH" --force
+
+        PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0]')
+        if ! grep -q . <<<"$PR"; then
+          gh pr create --fill
+        fi
